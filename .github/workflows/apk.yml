@@ -24,11 +24,10 @@ jobs:
           gradle-version: '8.9'
 
       - name: APK derle
-        working-directory: android
         run: gradle assembleRelease --no-daemon
 
       - name: APK'yı adlandır
-        run: cp android/app/build/outputs/apk/release/app-release.apk BilmeceOyunu.apk
+        run: cp app/build/outputs/apk/release/app-release.apk BilmeceOyunu.apk
 
       - name: Sürüm olarak yayınla
         uses: softprops/action-gh-release@v2
