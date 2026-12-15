@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Bilmece Oyunu</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+  body { font-family: system-ui, sans-serif; background: radial-gradient(circle at top, #2b1055, #0b0620 70%);
+         color: #fff; height: 100vh; overflow: hidden; }
+  .ekran { display: none; height: 100vh; max-width: 480px; margin: 0 auto; flex-direction: column; padding: 52px 16px 16px; gap: 14px; }
+  .ekran.aktif { display: flex; }
+
+  .marka { position: fixed; top: 10px; right: 10px; z-index: 20; font-size: 13px; font-weight: 800;
+           padding: 6px 12px; border-radius: 999px; background: rgba(0,0,0,.45);
+           border: 1px solid rgba(255,211,78,.5); color: #ffd34e; letter-spacing: .3px; }
+  .marka sup { font-size: 9px; margin-left: 1px; }
+
+  .baslikSatir { display: flex; justify-content: center; align-items: center; gap: 8px; }
+  .baslikIkon { font-size: 30px; }
+  .baslik { font-size: 30px; font-weight: 900; letter-spacing: 1px;
+            background: linear-gradient(90deg, #ffd34e, #ff5ea8); -webkit-background-clip: text; color: transparent; }
+  .alt { text-align: center; opacity: .75; font-size: 14px; }
+
+  /* Menü */
+  .oyunKart { display: flex; align-items: center; gap: 14px; padding: 20px; border-radius: 20px;
+              background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.12); }
+  .oyunKart:active { transform: scale(.97); border-color: #ffd34e; }
+  .oyunKart .ikon { font-size: 46px; }
+  .oyunKart b { font-size: 21px; display: block; }
+  .oyunKart span { font-size: 13px; opacity: .75; }
+
+  /* Oyun */
+  .kart { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); border-radius: 22px;
+          padding: 20px 14px; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; position: relative; }
+  .sayac { position: absolute; top: 12px; left: 14px; font-size: 13px; opacity: .6; font-weight: 700; }
+  .kategori { text-align: center; font-size: 15px; font-weight: 800; letter-spacing: 2px; color: #ff9fd0; text-transform: uppercase; }
+  .emojiler { text-align: center; font-size: 78px; line-height: 1.2; }
+  .ipucu { text-align: center; font-size: 22px; color: #ffd34e; font-weight: 800; }
+  .harfSayisi { text-align: center; font-size: 14px; opacity: .7; }
+  .kelime { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; }
+  .harf { width: 36px; height: 48px; border-radius: 10px; background: rgba(0,0,0,.35); border: 2px solid #7b5cff;
+          display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 900; }
+  .harf.acik { background: #7b5cff; animation: pop .3s; }
+  .harf.cevap { background: #22c55e; border-color: #4effa1; }
+  .bosluk { width: 16px; }
+  @keyframes pop { 50% { transform: scale(1.25); } }
+  .sure { height: 12px; border-radius: 10px; background: rgba(255,255,255,.15); overflow: hidden; }
+  .sure > div { height: 100%; background: linear-gradient(90deg, #4effa1, #ffd34e, #ff4e4e); transition: width 1s linear; }
+  .sureYazi { text-align: center; font-size: 18px; font-weight: 800; min-height: 24px; }
+  .sureYazi.bitti { color: #ff6b6b; animation: nabiz 1s infinite; }
+  @keyframes nabiz { 50% { opacity: .4; } }
+
+  /* Kontrol tuşları */
+  .kontrol { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; transition: .25s; }
+  .kontrol.gizli { display: none; }
+  .tus { font-size: 17px; font-weight: 800; padding: 16px 8px; border: none; border-radius: 16px; color: #fff;
+         background: rgba(255,255,255,.12); font-family: inherit; }
+  .tus:active { transform: scale(.95); }
+  .tus.ana { grid-column: span 2; background: linear-gradient(90deg, #7b5cff, #ff5ea8); font-size: 20px; padding: 18px; }
+  .kucukTuslar { display: flex; justify-content: space-between; align-items: center; }
+  .kucuk { font-size: 13px; font-weight: 700; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.2);
+           background: rgba(0,0,0,.35); color: #fff; font-family: inherit; }
+
+  .banner { position: fixed; left: 50%; top: 42%; transform: translate(-50%,-50%) scale(0); background: linear-gradient(135deg,#ffd34e,#ff5ea8);
+            color: #1a0b33; padding: 20px 26px; border-radius: 22px; font-size: 24px; font-weight: 900; text-align: center;
+            transition: transform .3s; z-index: 9; width: 86%; max-width: 420px; pointer-events: none; }
+  .banner.goster { transform: translate(-50%,-50%) scale(1); }
+</style>
+</head>
+<body>
+<div class="marka">📻 Yolcu FM<sup>®</sup></div>
+
+<!-- ============ MENÜ ============ -->
+<div class="ekran aktif" id="menu">
+  <div class="baslikSatir"><span class="baslikIkon">🎮</span><span class="baslik">BİLMECE</span></div>
+  <div class="alt">Oyunu seç, sorulara tuşlarla sen yön ver</div>
+  <div style="height:10px"></div>
+  <div class="oyunKart" onclick="oyunBaslat('kelime')">
+    <div class="ikon">🔤</div>
+    <div><b>Kelime Avı</b><span>İpucuyla gizli kelimeyi bulsunlar</span></div>
+  </div>
+  <div class="oyunKart" onclick="oyunBaslat('emoji')">
+    <div class="ikon">😀</div>
+    <div><b>Emoji Bilmece</b><span>Emojilerden filmi, yemeği, atasözünü bulsunlar</span></div>
+  </div>
+</div>
+
+<!-- ============ OYUN ============ -->
+<div class="ekran" id="oyun">
+  <div class="baslikSatir"><span class="baslikIkon" id="baslikIkon"></span><span class="baslik" id="baslik"></span></div>
+
+  <div class="kart">
+    <div class="sayac" id="sayac"></div>
+    <div class="kategori" id="kategori"></div>
+    <div class="emojiler" id="emojiler"></div>
+    <div class="ipucu" id="ipucu"></div>
+    <div class="harfSayisi" id="harfSayisi"></div>
+    <div class="kelime" id="kelime"></div>
+    <div class="sure"><div id="sureBar" style="width:100%"></div></div>
+    <div class="sureYazi" id="sureYazi"></div>
+  </div>
+
+  <div class="kontrol" id="kontrol">
+    <button class="tus ana" onclick="siradaki()">⏭️ Sıradaki soru</button>
+    <button class="tus" onclick="harfAc()">🔡 Harf aç</button>
+    <button class="tus" onclick="cevabiGoster()">👁️ Cevabı göster</button>
+    <button class="tus" id="sureTus" onclick="sureDurdur()">⏸️ Süreyi durdur</button>
+    <button class="tus" onclick="sureyiSifirla()">🔁 Süreyi sıfırla</button>
+  </div>
+
+  <div class="kucukTuslar">
+    <button class="kucuk" onclick="menuyeDon()">← Menü</button>
+    <button class="kucuk" id="gizleTus" onclick="tuslariGizle()">🙈 Tuşları gizle</button>
+  </div>
+</div>
+
+<div class="banner" id="banner"></div>
+
+<script>
+// ================== SORULAR (istediğin gibi ekle) ==================
+// Kelime Avı: [kelime, ipucu]
+const KELIMELER = [
+  ['RADYO', 'Sesle yayın yapar'], ['YOLCU', 'Yolda olan kişi'], ['KAHVE', 'Sabahların vazgeçilmezi'],
+  ['ŞİİR', 'Dizelerden oluşur'], ['GİTAR', 'Telli çalgı'], ['DENİZ', 'Mavi ve tuzlu'],
+  ['BULUT', 'Gökyüzünde süzülür'], ['KİTAP', 'Sayfaları vardır'], ['ELMA', 'Kırmızı ya da yeşil meyve'],
+  ['TELEFON', 'Cebinde taşırsın'], ['YILDIZ', 'Geceleri parlar'], ['ÇAY', 'İnce belli bardakta içilir'],
+  ['KALEM', 'Yazı yazarsın'], ['ARABA', 'Dört tekerli'], ['ŞEMSİYE', 'Yağmurda açılır'],
+  ['ORMAN', 'Ağaçlarla dolu'], ['MÜZİK', 'Kulağa hoş gelir'], ['SİMİT', 'Susamlı halka'],
+  ['GÜNEŞ', 'Gündüz doğar'], ['TREN', 'Raylarda gider'], ['MİKROFON', 'Sesini büyütür'],
+  ['KUMANDA', 'Televizyonu uzaktan yönetir'], ['BAKLAVA', 'Şerbetli tatlı'], ['VAPUR', 'Boğazı geçer']
+];
+
+// Emoji Bilmece: [kategori, emojiler, cevap]
+const EMOJILER = [
+  ['Film', '🦁👑', 'ASLAN KRAL'], ['Film', '🕷️🧑', 'ÖRÜMCEK ADAM'], ['Film', '🚢🧊💔', 'TİTANİK'],
+  ['Film', '❄️👸', 'KARLAR ÜLKESİ'], ['Film', '🐼🥋', 'KUNG FU PANDA'], ['Film', '🐟🔍', 'KAYIP BALIK NEMO'],
+  ['Film', '🏠🎈👴', 'YUKARI BAK'], ['Film', '🧙‍♂️💍', 'YÜZÜKLERİN EFENDİSİ'],
+  ['Yemek', '🌯🔥', 'DÖNER'], ['Yemek', '🫑🍚', 'DOLMA'], ['Yemek', '🥚🍅🌶️', 'MENEMEN'],
+  ['Yemek', '🫓🥩', 'LAHMACUN'], ['Yemek', '🥛🍚', 'SÜTLAÇ'], ['Yemek', '🍞🧀🔥', 'TOST'],
+  ['Yemek', '🍆🥩', 'KARNIYARIK'], ['Yemek', '🧅🥩🍢', 'ŞİŞ KEBAP'],
+  ['Atasözü', '💧💧🏞️', 'DAMLAYA DAMLAYA GÖL OLUR'], ['Atasözü', '🌳👶↪️', 'AĞAÇ YAŞKEN EĞİLİR'],
+  ['Atasözü', '🌾🙈⏳', 'SAKLA SAMANI GELİR ZAMANI'], ['Atasözü', '🗣️🥈🤐🥇', 'SÖZ GÜMÜŞSE SÜKUT ALTINDIR'],
+  ['Atasözü', '🐓🌅🛣️', 'ERKEN KALKAN YOL ALIR'],
+  ['Ülke / Şehir', '🗼🥖', 'FRANSA'], ['Ülke / Şehir', '🍕🍝', 'İTALYA'], ['Ülke / Şehir', '🍣🗾', 'JAPONYA'],
+  ['Ülke / Şehir', '🐨🦘', 'AVUSTRALYA'], ['Ülke / Şehir', '🌮🌵', 'MEKSİKA'], ['Ülke / Şehir', '🌉🕌🐟', 'İSTANBUL'],
+  ['Ülke / Şehir', '🍊🏖️', 'ANTALYA'], ['Ülke / Şehir', '🐼🏯', 'ÇİN'],
+  ['Meslek', '👨‍🍳🍲', 'AŞÇI'], ['Meslek', '🦷🩺', 'DİŞÇİ'], ['Meslek', '🚒🔥', 'İTFAİYECİ'],
+  ['Meslek', '✂️💇', 'KUAFÖR'], ['Meslek', '🌾🚜', 'ÇİFTÇİ'], ['Meslek', '🎙️📻', 'RADYOCU'],
+  ['Meslek', '🧾📊🏛️', 'MALİ MÜŞAVİR']
+];
+
+const TUR_SURESI = 60; // saniye
+
+// ================== OYUN MOTORU ==================
+const OYUNLAR = {
+  kelime: { ikon: '🔤', baslik: 'KELİME AVI', liste: KELIMELER.map(([cevap, ipucu]) => ({ cevap, ipucu })) },
+  emoji:  { ikon: '😀', baslik: 'EMOJİ BİLMECE', liste: EMOJILER.map(([kategori, emoji, cevap]) => ({ kategori, emoji, cevap })) }
+};
+
+let ayar = null, havuz = [], soru = null, acik = [], cevapAcik = false;
+let kalan = TUR_SURESI, sayacT = null, duraklatildi = false, soruNo = 0;
+
+const harfMi = h => /[A-ZÇĞİÖŞÜ]/.test(h);
+const $ = id => document.getElementById(id);
+
+function ekranGoster(id) {
+  document.querySelectorAll('.ekran').forEach(e => e.classList.remove('aktif'));
+  $(id).classList.add('aktif');
+}
+
+function oyunBaslat(tur) {
+  ayar = OYUNLAR[tur];
+  havuz = []; soruNo = 0;
+  $('baslikIkon').textContent = ayar.ikon;
+  $('baslik').textContent = ayar.baslik;
+  ekranGoster('oyun');
+  siradaki();
+}
+
+function menuyeDon() {
+  clearInterval(sayacT);
+  ekranGoster('menu');
+}
+
+// Android geri tuşu için: oyundaysa menüye dön
+function geriTusu() {
+  if ($('oyun').classList.contains('aktif')) { menuyeDon(); return true; }
+  return false;
+}
+
+function siradaki() {
+  if (!havuz.length) havuz = [...ayar.liste]; // hepsi bitince başa sar
+  soru = havuz.splice(Math.floor(Math.random() * havuz.length), 1)[0];
+  soruNo++;
+  const harfler = [...soru.cevap];
+  // Her kelimenin ilk harfi açık başlar
+  acik = harfler.map((h, i) => !harfMi(h) || i === 0 || harfler[i - 1] === ' ');
+  cevapAcik = false;
+  sureyiSifirla();
+}
+
+function sureyiSifirla() {
+  kalan = TUR_SURESI; duraklatildi = false;
+  $('sureTus').textContent = '⏸️ Süreyi durdur';
+  clearInterval(sayacT);
+  sayacT = setInterval(() => {
+    if (duraklatildi || cevapAcik) return;
+    if (kalan > 0) kalan--;
+    ciz();
+  }, 1000);
+  ciz();
+}
+
+function sureDurdur() {
+  duraklatildi = !duraklatildi;
+  $('sureTus').textContent = duraklatildi ? '▶️ Süreyi başlat' : '⏸️ Süreyi durdur';
+  ciz();
+}
+
+function harfAc() {
+  if (cevapAcik) return;
+  const kapali = acik.map((a, i) => a ? -1 : i).filter(i => i >= 0);
+  if (kapali.length <= 1) { banner('Son harf kaldı! 😉'); return; }
+  acik[kapali[Math.floor(Math.random() * kapali.length)]] = true;
+  ciz();
+}
+
+function cevabiGoster() {
+  if (cevapAcik) return;
+  cevapAcik = true;
+  acik = acik.map(() => true);
+  ciz();
+  banner('✅ Cevap<br>' + soru.cevap);
+}
+
+function ciz() {
+  const harfSayisi = [...soru.cevap].filter(harfMi).length;
+  $('sayac').textContent = 'Soru ' + soruNo;
+  $('kategori').textContent = soru.kategori || '';
+  $('kategori').style.display = soru.kategori ? 'block' : 'none';
+  $('emojiler').textContent = soru.emoji || '';
+  $('emojiler').style.display = soru.emoji ? 'block' : 'none';
+  $('ipucu').textContent = soru.ipucu ? '💡 ' + soru.ipucu : '';
+  $('ipucu').style.display = soru.ipucu ? 'block' : 'none';
+  $('harfSayisi').textContent = harfSayisi + ' harf';
+  $('kelime').innerHTML = [...soru.cevap].map((h, i) =>
+    h === ' ' ? '<div class="bosluk"></div>'
+              : `<div class="harf ${acik[i] ? 'acik' : ''} ${cevapAcik ? 'cevap' : ''}">${acik[i] ? h : ''}</div>`).join('');
+  $('sureBar').style.width = (kalan / TUR_SURESI * 100) + '%';
+
+  const yazi = $('sureYazi');
+  yazi.classList.remove('bitti');
+  if (cevapAcik) yazi.textContent = '';
+  else if (kalan <= 0) { yazi.textContent = '⏰ Süre doldu!'; yazi.classList.add('bitti'); }
+  else if (duraklatildi) yazi.textContent = '⏸️ Durduruldu · ' + kalan + ' sn';
+  else yazi.textContent = '⏱️ ' + kalan + ' sn';
+}
+
+function tuslariGizle() {
+  const k = $('kontrol');
+  k.classList.toggle('gizli');
+  $('gizleTus').textContent = k.classList.contains('gizli') ? '🎛️ Tuşları göster' : '🙈 Tuşları gizle';
+}
+
+let bannerT;
+function banner(html) {
+  const b = $('banner');
+  b.innerHTML = html; b.classList.add('goster');
+  clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('goster'), 2500);
+}
+</script>
+</body>
+</html>
